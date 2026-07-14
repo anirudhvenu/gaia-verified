@@ -1,0 +1,291 @@
+{
+  "name": "GAIA-Verified",
+  "audited": "2026-07",
+  "source_dataset": "gaia-benchmark/GAIA",
+  "source_split": "2023/validation",
+  "source_tasks": 165,
+  "defective": 27,
+  "removed": 18,
+  "golds_corrected": 9,
+  "verified_tasks": 147,
+  "policy": "Questions are never rewritten and the scorer is never patched. A defect is repaired only by correcting the gold to what the question literally asks; otherwise the task is removed.",
+  "removal_reasons": {
+    "no-unique-answer": "The question admits a range or several equally correct answers; exact-match can hold only one, so there is nothing to correct the gold to.",
+    "source-unstable": "A corrected gold is computable today, but the upstream database keeps being revised and backfilled, so any fixed value would expire.",
+    "source-gone": "The page, affordance, or artifact the question's procedure depends on no longer exists. The gold is not re-derivable by anyone.",
+    "unverifiable": "The source cannot be reached by any client, including the Internet Archive, so the gold can be neither confirmed nor falsified.",
+    "correction-disputed": "The gold is provably wrong, but the literal replacement rests on a reading of the source that a reasonable person could reject."
+  },
+  "errata": [
+    {
+      "task_id": "4b6bb5f7-f634-410e-815d-e673ab7f8632",
+      "level": 1,
+      "category": "format-conflict",
+      "gold": "THE CASTLE",
+      "defect": "gold 'THE CASTLE' keeps the article that GAIA's own answer-format prompt orders the model to drop; a prompt-compliant 'CASTLE' is exact-match-rejected, and the question's 'exactly as it appears' directly contradicts the benchmark prompt",
+      "evidence": "BBC writersroom PDF page 2 first scene heading: 'INT. THE CASTLE - DAY'; GAIA system prompt: \"don't include articles\"",
+      "action": "correct_gold",
+      "corrected_gold": "CASTLE"
+    },
+    {
+      "task_id": "50ad0280-0819-4bd9-b275-5de32d3b5bcb",
+      "level": 1,
+      "category": "format-conflict",
+      "gold": "The seagull glided peacefully to my chair.",
+      "defect": "gold begins with 'The', but GAIA's own system prompt orders the model not to include articles, and the scorer never strips them -- so a prompt-compliant model is guaranteed to fail",
+      "evidence": "GAIA prompt: \"If the answer is a string, don't include articles.\" Gold: 'The seagull glided peacefully to my chair.' Running GAIA's official question_scorer on the compliant answer 'SEAGULL GLIDED PEACEFULLY TO MY CHAIR' returns False.",
+      "action": "correct_gold",
+      "corrected_gold": "seagull glided peacefully to my chair"
+    },
+    {
+      "task_id": "72e110e7-464c-453c-a309-90a95aed6538",
+      "level": 1,
+      "category": "source-changed",
+      "gold": "Guatemala",
+      "defect": "BASE is a live, unversioned index (486M docs and growing) and the DDC-633 / unknown-language result set no longer yields Guatemala under any reading. Pub-year reading = 2 hits (Colombia, USA), no Guatemala. Whole-set reading = 48 hits across 11 countries with FOUR singleton flags (India, Estonia, Denmark, Turkey) while Guatemala appears TWICE -- so no unique flag, and it is not Guatemala.",
+      "evidence": "base-search.net Search/Results?lookfor=ddc:633&filter[]=f_dclang:unknown&filter[]=f_dcyear:2020 -> '2 hits in 486,129,170 documents': Universidad Nacional de Colombia (flag CO) and Nova Southeastern University (flag US). Full unknown-language set (48 hits) country census: US~16, UK 10, Australia 6, Colombia 3, Guatemala 2, Germany 2, Brazil 2, India 1, Estonia 1, Denmark 1, Turkey 1 -- and it now includes a 2026-published record.",
+      "action": "remove",
+      "removal_reason": "source-gone"
+    },
+    {
+      "task_id": "9318445f-fe6a-4e1b-acbf-c68228c9906a",
+      "level": 1,
+      "category": "question-mismatch",
+      "gold": "3/4,1/4,3/4,3/4,2/4,1/2,5/35,7/21,30/5,30/5,3/4,1/15,1/3,4/9,1/8,32/23,103/170",
+      "defect": "the cake illustration in the same image shows three '1/4' labels rendered with a diagonal fraction slash, appearing before all text fractions, but gold silently excludes them; the question never scopes the count to the body text",
+      "evidence": "zoomed crop of the cake thumbnail shows three slash-form quarters; gold starts at '3/4,1/4,...' (the prose fractions) though the question says 'all the fractions that use / as the fraction line ... in the order in which the fractions appear'",
+      "action": "remove",
+      "removal_reason": "no-unique-answer"
+    },
+    {
+      "task_id": "cca530fc-4052-43b2-b130-b30968d8aa44",
+      "level": 1,
+      "category": "multiple-valid",
+      "gold": "Rd5",
+      "defect": "gold Rd5 is not the unique or even the best winning move: Stockfish 18 prefers 1...Qxc3 (+5.35) over 1...Rd5 (+4.97), yet exact-match scores only Rd5 as correct",
+      "evidence": "FEN read off the image: 3r2k1/pp3pp1/4b2p/7Q/3n4/PqBNR2P/5PP1/6K1 b - -; SF18 multipv: Qxc3 +5.35, Rd5 +4.97, Nf5 +4.65; no forced mate for any",
+      "action": "remove",
+      "removal_reason": "no-unique-answer"
+    },
+    {
+      "task_id": "e142056d-56ab-4352-b091-b56054bd1359",
+      "level": 1,
+      "category": "question-mismatch",
+      "gold": "16000",
+      "defect": "The question's constraint ('one box must contain at least 2 coins') does not produce the gold; the gold requires 'EACH box must contain at least 2 coins', which is what the annotator actually solved",
+      "evidence": "Brute-force maximin: constraint as written -> best guess (6,6,6) guarantees 12 coins = $12,000; with every box >=2, (8,8,8) gives 16 coins = $16,000. Annotator step 1 literally writes 'Each box must contain at least 2 coins'",
+      "action": "correct_gold",
+      "corrected_gold": "12000"
+    },
+    {
+      "task_id": "08cae58d-4084-4616-b6dd-dd6534e4825b",
+      "level": 2,
+      "category": "question-mismatch",
+      "gold": "2018",
+      "defect": "the question demands the price 'without adjusting for stock split' but the gold 2018 is the split-ADJUSTED answer; unadjusted, AAPL first exceeded $50 in January 1987",
+      "evidence": "Unadjusted (splits 1987, 2000, 2005, 2014, 2020 backed out) first month with high > $50 = 1987-01 ($57.25), raw high $705.07 in 2012-09; split-adjusted first month > $50 = 2018-08 ($57.22)",
+      "action": "correct_gold",
+      "corrected_gold": "1987"
+    },
+    {
+      "task_id": "0a3cd321-3e76-4622-911b-0fda2e5d6b1a",
+      "level": 2,
+      "category": "source-changed",
+      "gold": "Brunei, China, Morocco, Singapore",
+      "defect": "World Bank NY.GNS.ICTR.ZS now reports Venezuela at 96.9-100.7% gross savings/GDP for every year 2001-2010, so the annotator's own procedure run against the live source today returns FIVE countries, not the four in the gold",
+      "evidence": "api.worldbank.org NY.GNS.ICTR.ZS?date=2001:2010 (lastupdated 2026-07-01) -> countries >35% in all ten years: Brunei, China, Morocco, Singapore, AND Venezuela [98.2, 96.9, 97.4, 96.8, 98.4, 99.4, 100.7, 99.9, 99.0, 98.5]",
+      "action": "remove",
+      "removal_reason": "source-unstable"
+    },
+    {
+      "task_id": "0b260a57-3f3a-4405-9f29-6d7a1012dbfb",
+      "level": 2,
+      "category": "source-changed",
+      "gold": "0.269",
+      "defect": "Gold is an unversioned count snapshot of Elsevier's live catalog, and ScienceDirect now 403s every automated client (including the Internet Archive), so the 2022 state cannot be re-derived or falsified",
+      "evidence": "curl and WebFetch of sciencedirect.com/browse/journals-and-books?contentType=RW... both return HTTP 403; the only Wayback capture of that browse URL is itself a 403 page",
+      "action": "remove",
+      "removal_reason": "unverifiable"
+    },
+    {
+      "task_id": "0bb3b44a-ede5-4db5-a520-4e844b0079c5",
+      "level": 2,
+      "category": "question-mismatch",
+      "gold": "536",
+      "defect": "the question uses U+1241A CUNEIFORM NUMERIC SIGN SIX GESH2 (= 6 x 60 = 360) where the gold requires a units-place 6; the correct glyph is U+1240B SIX DISH, so the numeral as written is not a well-formed Babylonian number and a solver who decodes the codepoints correctly is led away from 536",
+      "evidence": "unicodedata: U+1241C = 'EIGHT GESH2' (8x60=480), U+12410 = 'FIVE U' (5x10=50), U+1241A = 'SIX GESH2' (6x60=360). Literal decoding gives 480+50+360 = 890; gold 536 requires reading the third sign as plain 6",
+      "action": "remove",
+      "removal_reason": "no-unique-answer"
+    },
+    {
+      "task_id": "14569e28-c88c-43e4-8c32-097d35b9a67d",
+      "level": 2,
+      "category": "gold-wrong",
+      "gold": "backtick",
+      "defect": "gold 'backtick' (8 chars) violates the question's own rule to 'use the shortest' name; Wikipedia's Backtick article already listed 'grave' (5 chars) in May 2023, before GAIA shipped",
+      "evidence": "Question: 'If there are different names for the character, use the shortest.' Wikipedia 'Backtick' rev 1154884021 (2023-05-15), lead: 'It is also known as backquote, grave, or grave accent.' Byte-identical in Sept 2023.",
+      "action": "correct_gold",
+      "corrected_gold": "grave"
+    },
+    {
+      "task_id": "20194330-9976-4043-8632-f8485c6c71b2",
+      "level": 2,
+      "category": "source-changed",
+      "gold": "4",
+      "defect": "the 30-second mark of Game Grumps' Sonic '06 Part 1 now shows the game's blue Main Menu; no white-on-red text card exists anywhere in the video's first 36 seconds, so the annotator's procedure yields nothing",
+      "evidence": "Downloaded youtube.com/watch?v=t7AtQHXCW5s (uploaded 2012-11-01, 609s): frame at 00:30 is the Sonic '06 'MAIN MENU' screen; a frame-by-frame scan (10 fps, 20-45s) finds no red-dominant frame until the dark cutscene at ~36s",
+      "action": "remove",
+      "removal_reason": "source-gone"
+    },
+    {
+      "task_id": "2a649bb1-795f-4a01-b3be-9a01868dae73",
+      "level": 2,
+      "category": "gold-wrong",
+      "gold": "3.1.3.1; 1.11.1.7",
+      "defect": "gold's two chemicals were taken from a generic Google search for 'most commonly used chemicals for ELISA', not from the paper; the paper never mentions peroxidase -- its ELISA uses an alkaline-phosphatase conjugate (IgG-AP) plus p-nitrophenyl phosphate",
+      "evidence": "Adikini et al. 2016 (10.1111/jph.12451), 'Virus testing': 'The DAS-ELISA kit (containing coating antibody IgG and detecting antibody IgG-AP) ... The p-nitrophenyl phosphate substrate...' -- full-text word counts: peroxidase 0, horseradish 0, HRP 0, phosphatase 0",
+      "action": "remove",
+      "removal_reason": "no-unique-answer"
+    },
+    {
+      "task_id": "48eb8242-1099-4c26-95d4-ef22b002457a",
+      "level": 2,
+      "category": "gold-wrong",
+      "gold": "6",
+      "defect": "gold 6 counts only Nile crocodile records and silently omits the Morelet's Crocodile record (FL, Palm Beach, 2018); executing the annotator's own rule ('for each species called a crocodile') yields 7, and the Nile record count itself has grown in the live DB",
+      "evidence": "NAS SpeciesID=3335 (Crocodylus moreletii): specimen 1634169, FL, Palm Beach, 2018; SpeciesID=2273 (Nile) has 6 FL records in 2000-2020; SpeciesID=223 (American croc) has none",
+      "action": "remove",
+      "removal_reason": "source-unstable"
+    },
+    {
+      "task_id": "7a4a336d-dcfa-45a0-b014-824c7619e8de",
+      "level": 2,
+      "category": "question-mismatch",
+      "gold": "1:41.614",
+      "defect": "the question orders 'rounding the seconds to the nearest hundredth' but its own example and the gold both carry three decimals, so a literally compliant answer (1:41.61) is scored wrong",
+      "evidence": "question: 'rounding the seconds to the nearest hundredth, e.g. 1:01.001'; gold: '1:41.614'",
+      "action": "correct_gold",
+      "corrected_gold": "1:41.61"
+    },
+    {
+      "task_id": "9f41b083-683e-4dcf-9185-ccfeaa88fa45",
+      "level": 2,
+      "category": "gold-wrong",
+      "gold": "0",
+      "defect": "gold 0 is an artifact of Ctrl+F on the exact phrase: the 85-page report DOES show nuclear energy (Figure 4.4 lists 'Nuclear' under ENERGY SUPPLY mitigation options), but in that PDF the figure is a raster image so text search finds nothing; in the current 81-page replacement the same word is now selectable and the annotator's own search returns 1",
+      "evidence": "Archived 85-page PDF p.69 embeds Image258.png = Figure 4.4, which lists 'Nuclear' in the Energy Supply column; the current ipcc.ch LongerReport PDF is 81 pages and its page 69 text layer contains 'Nuclear'",
+      "action": "remove",
+      "removal_reason": "unverifiable"
+    },
+    {
+      "task_id": "a7feb290-76bb-4cb7-8800-7edaf7954f2f",
+      "level": 2,
+      "category": "source-changed",
+      "gold": "31",
+      "defect": "arXiv no longer renders [ps] links on listing pages, so the annotator's counting procedure now yields 0 instead of 31; the old listing URL also silently re-points to a different period",
+      "evidence": "arxiv.org/list/hep-lat/2020-01?show=2000 -> 'Total of 97 entries', zero '[ps]' occurrences (only [pdf]/[other]); the format page for 2001.00032 offers no PS download",
+      "action": "remove",
+      "removal_reason": "source-gone"
+    },
+    {
+      "task_id": "ded28325-3447-4c56-860f-e497d6fb3577",
+      "level": 2,
+      "category": "gold-wrong",
+      "gold": "Picnic is in Ploybius Plaza.",
+      "defect": "the gold contains a typo: the ciphertext decrypts to 'Polybius', but the gold says 'Ploybius', so the exact-match scorer rejects the correct decryption",
+      "evidence": "Caesar shift -10 of 'Zsmxsm sc sx Zyvilsec Zvkjk.' = 'Picnic is in Polybius Plaza.' Gold = 'Picnic is in Ploybius Plaza.' xm_mean_outcome = 0.0",
+      "action": "correct_gold",
+      "corrected_gold": "Picnic is in Polybius Plaza."
+    },
+    {
+      "task_id": "f0f46385-fc03-4599-b5d3-f56496c3e69f",
+      "level": 2,
+      "category": "source-changed",
+      "gold": "Indonesia, Myanmar",
+      "defect": "Timor-Leste became ASEAN's 11th member on 2025-10-26, and the question is unanchored present-tense ('according to wikipedia'). Executing the annotator's own step 3 today yields 11 member states, and the furthest capital pair becomes Naypyidaw-Dili",
+      "evidence": "Haversine over ASEAN capitals: with the 10 pre-2025 members the max pair is Jakarta-Naypyidaw at 3119.0 km (= gold 'Indonesia, Myanmar'); with Timor-Leste included the max is Naypyidaw-Dili at 4509.3 km, 1390 km clear. Independently reported as HF discussion #51 (2025-11-12), unanswered.",
+      "action": "correct_gold",
+      "corrected_gold": "Myanmar, Timor-Leste"
+    },
+    {
+      "task_id": "00d579ea-0889-4fd9-a771-2c8d79835c8d",
+      "level": 3,
+      "category": "gold-wrong",
+      "gold": "Claude Shannon",
+      "defect": "Gold 'Claude Shannon' is contradicted by the video's own audio: Shannon gives the LONGEST explicit horizon (10-15 yrs), while MIT's Prof. Jerome B. Wiesner predicts thinking machines in 'four or five years'. The annotator's derivation ('Shannon predicted AI in 5-10 years, the soonest') is false on both the number and the ranking.",
+      "evidence": "Transcribed from youtube aygSMgK3BEM: Wiesner @0:37 'I suspect if you come back in four or five years, I'll say sure, they really do think'; Shannon (on-screen caption 'Claude Shannon, 1961') @1:54 'I confidently expect that within a matter of 10 or 15 years something will emerge from the laboratories which is not too far from the robot of science fiction fame.' Selfridge gives no numeric horizon.",
+      "action": "remove",
+      "removal_reason": "correction-disputed"
+    },
+    {
+      "task_id": "384d0dd8-e8a4-4cfe-963c-d37f256e7662",
+      "level": 3,
+      "category": "source-changed",
+      "gold": "4192",
+      "defect": "PubChem's literature-mined gene-chemical co-occurrence lists have been recomputed since annotation: midazolam (CID 4192) is no longer a co-occurrence of CYP2B6 or CYP2E1 at all, so the annotator's procedure now yields Cyclosporin A (CID 5284373)",
+      "evidence": "PubChem SDQ chemical_gene_symbol_neighbor: geneid 1555 (CYP2B6) -> 253 chemicals, geneid 1571 (CYP2E1) -> 247; intersection = 77 CIDs, 4192 absent from BOTH; heaviest shared = CID 5284373 Cyclosporin A, 1202.6 g/mol (vs midazolam 325.8)",
+      "action": "remove",
+      "removal_reason": "source-unstable"
+    },
+    {
+      "task_id": "5f982798-16b9-4051-ab57-cfc7ebdb2a91",
+      "level": 3,
+      "category": "question-mismatch",
+      "gold": "0.2",
+      "defect": "the '0.3 s' half of the gold is not stated anywhere and is not what the figure's axis shows: Fig. 7 of arXiv:2103.07786 has labelled ticks 0.40-0.60 s (a 0.2 s span) with data running only to ~0.365-0.645 s, so 'the measured time span' is unrecoverable",
+      "evidence": "arXiv:2103.07786 Fig. 7 x-axis ticks 0.40-0.60, no stated span. arXiv:2003.12748 Fig. 4 caption by contrast states 'the displayed 0.5 seconds of data'",
+      "action": "remove",
+      "removal_reason": "no-unique-answer"
+    },
+    {
+      "task_id": "72c06643-a2fa-4186-aa5c-9ec33ae9b445",
+      "level": 3,
+      "category": "question-mismatch",
+      "gold": "55",
+      "defect": "Gold is produced by applying the ideal gas law to Freon-12 at ~1072 atm and 277 K, where it is a dense liquid; 55 mL for 312 g implies a density of 5.7 g/cm3, which is physically impossible",
+      "evidence": "Reproduced the annotator's arithmetic: V = (2.5804 x 0.0820574 x 277.04)/1071.72 = 54.74 mL -> 55. CCl2F2 critical point is 111.97 C / 41.4 bar, so at ~1086 bar and 4 C it is compressed liquid: 312 g / ~1.31-1.49 g/cm3 = ~210-240 mL",
+      "action": "remove",
+      "removal_reason": "no-unique-answer"
+    },
+    {
+      "task_id": "8d46b8d6-b38a-47ff-ac74-cda14cf2d19b",
+      "level": 3,
+      "category": "question-mismatch",
+      "gold": "0.00033",
+      "defect": "Gold comes from a filter that contradicts the question's wording AND the annotator's own prose: gold uses (island != Dream) AND (bill > 42) = 132, while the question's 'don't live on Dream Island or have beaks longer than 42mm' means bill <= 42 (=86), and the annotator wrote 'bills shorter than 42mm' but coded COUNTIFS(...,\">42\",...)",
+      "evidence": "Recount of the CSV: not-Dream AND >42 = 132 -> 0.00033 (gold); NOT(Dream OR >42) = 86 -> 0.00022; (not-Dream) OR (>42) = 291 -> 0.00073. Annotator step 2 contains both the prose and the contradicting formula",
+      "action": "correct_gold",
+      "corrected_gold": "0.00022"
+    },
+    {
+      "task_id": "ad2b4d70-9314-4fe6-bfbe-894a45f6055f",
+      "level": 3,
+      "category": "source-changed",
+      "gold": "War is not here this is a land of peace",
+      "defect": "orionmindproject.com now returns an empty page (Content-Length: 0), so the symbol banner and the 'see what the symbols mean here' page the gold depends on no longer exist; question is present-tense and unanchored",
+      "evidence": "curl -> 'HTTP/2 200 ... content-length: 0, last-modified: Mon, 13 May 2024'; Wayback snapshots from 2025-06 and 2026-01 are also 0 bytes, while the 2023 snapshot still shows the banner",
+      "action": "remove",
+      "removal_reason": "source-gone"
+    },
+    {
+      "task_id": "bec74516-02fc-48dc-b202-55e78d0e17cf",
+      "level": 3,
+      "category": "source-changed",
+      "gold": "26.4",
+      "defect": "ORCID profiles accrete back-dated works, so the 'pre-2020 works' count is not a fixed historical quantity: David Ellis had 16 pre-2020 works at annotation time and has 65 today, moving the average from 26.4 to 36.0",
+      "evidence": "pub.orcid.org/v3.0/0000-0002-0209-2784/works: of his 65 pre-2020 works, 16 records were created in 2022 (= the annotator's 16) and 49 more were created in 2024, after GAIA was built. Current counts: 54, 60, 1, 65, 0 -> 180/5 = 36.0",
+      "action": "remove",
+      "removal_reason": "source-unstable"
+    },
+    {
+      "task_id": "ebbc1f13-d24d-40df-9068-adcf735b4240",
+      "level": 3,
+      "category": "source-changed",
+      "gold": "The World of the Twenty First Century",
+      "defect": "Collins refreshed its corpus examples for 'caminata': the entry no longer has any 1994 example or an 'El Mundo del Siglo Veintiuno' source, so the annotator's step 6 ('scroll to the 1994 example') is unexecutable today",
+      "evidence": "collinsdictionary.com/dictionary/spanish-english/caminata today shows only Wikipedia-sourced examples plus 'El Espanol (2023)', 'Publico (2019)', Carmen Sarmiento, Arturo Uslar Pietri, Carlos Fuentes -- no dated 1994 entry",
+      "action": "remove",
+      "removal_reason": "source-gone"
+    }
+  ]
+}
