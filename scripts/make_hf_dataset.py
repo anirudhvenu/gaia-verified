@@ -27,6 +27,7 @@ from apply_errata import GOLD_KEY
 ROOT = Path(__file__).resolve().parent.parent
 
 CARD = """---
+pretty_name: GAIA-Verified
 extra_gated_heading: Acknowledge GAIA's terms to access GAIA-Verified
 extra_gated_prompt: >-
   GAIA-Verified is derived from [GAIA](https://huggingface.co/datasets/gaia-benchmark/GAIA)
@@ -45,10 +46,23 @@ tags:
   - benchmark
   - gaia
 configs:
-  - config_name: default
+  - config_name: 2023_all
+    default: true
     data_files:
       - split: validation
         path: 2023/validation/metadata.parquet
+  - config_name: 2023_level1
+    data_files:
+      - split: validation
+        path: 2023/validation/metadata.level1.parquet
+  - config_name: 2023_level2
+    data_files:
+      - split: validation
+        path: 2023/validation/metadata.level2.parquet
+  - config_name: 2023_level3
+    data_files:
+      - split: validation
+        path: 2023/validation/metadata.level3.parquet
 ---
 
 # GAIA-Verified
@@ -80,6 +94,16 @@ Every verdict, with its evidence, is in the audit: **{repo_url}**
 
 Staleness and question-wording dominate; outright annotator error is the minority. GAIA is not
 sloppily built — it is built on a web that has moved.
+
+## Use it
+
+```python
+from datasets import load_dataset
+ds = load_dataset("{repo_id}", "2023_all", split="validation")   # {kept} tasks
+```
+
+The configs mirror GAIA's (`2023_all`, `2023_level1`, `2023_level2`, `2023_level3`), so an
+existing harness works by swapping the dataset id.
 
 ## Schema
 
@@ -113,7 +137,8 @@ def main():
     ap.add_argument("--snapshot", required=True,
                     help="your GAIA snapshot dir (the one containing 2023/validation/)")
     ap.add_argument("--out", default=str(ROOT / "gaia_verified_hf"))
-    ap.add_argument("--repo-url", default="https://github.com/ANIRUDH/gaia-verified")
+    ap.add_argument("--repo-url", default="https://github.com/anirudhvenu/gaia-verified")
+    ap.add_argument("--repo-id", default="anivenu/gaia-verified")
     args = ap.parse_args()
 
     snap = Path(args.snapshot)
@@ -136,33 +161,53 @@ def main():
     dst = out / "2023" / "validation"
     dst.mkdir(parents=True)
 
-    kept, corrected, files = [], 0, 0
-    for r in rows:
-        e = errata.get(r["task_id"])
-        if e and e["action"] == "remove":
-            continue
-        r = dict(r)
+    # Filter and patch GAIA's own Arrow table rather than rebuilding it from dicts: that
+    # preserves the schema exactly, including the field order inside `Annotator Metadata`.
+    # Round-tripping through Python would alphabetize the struct's fields and silently
+    # produce a dataset whose schema is not the one every GAIA harness expects.
+    table = pq.read_table(src / "metadata.parquet")
+    ids = table.column("task_id").to_pylist()
+    keep_mask = [errata.get(t, {}).get("action") != "remove" for t in ids]
+    table = table.filter(pa.array(keep_mask))
+
+    ids = table.column("task_id").to_pylist()
+    answers = table.column(GOLD_KEY).to_pylist()
+    originals = [None] * len(ids)
+    corrected = 0
+    for i, t in enumerate(ids):
+        e = errata.get(t)
         if e:
-            r["gaia_verified_original_answer"] = e["gold"]
-            r[GOLD_KEY] = e["corrected_gold"]
+            originals[i] = e["gold"]
+            answers[i] = e["corrected_gold"]
             corrected += 1
-        else:
-            r["gaia_verified_original_answer"] = None
-        kept.append(r)
-        if r.get("file_name"):
-            shutil.copy2(src / r["file_name"], dst / r["file_name"])
+    table = table.set_column(table.schema.get_field_index(GOLD_KEY), GOLD_KEY,
+                             pa.array(answers, type=pa.string()))
+    table = table.append_column("gaia_verified_original_answer",
+                                pa.array(originals, type=pa.string()))
+
+    files = 0
+    for fn in table.column("file_name").to_pylist():
+        if fn:
+            shutil.copy2(src / fn, dst / fn)
             files += 1
 
-    assert len(kept) == spec["verified_tasks"], (len(kept), spec["verified_tasks"])
+    assert table.num_rows == spec["verified_tasks"], (table.num_rows, spec["verified_tasks"])
     assert corrected == spec["golds_corrected"], (corrected, spec["golds_corrected"])
 
-    pq.write_table(pa.Table.from_pylist(kept), dst / "metadata.parquet")
+    # Mirror GAIA's own config layout so a harness can swap the repo id and nothing else.
+    pq.write_table(table, dst / "metadata.parquet")
+    levels = table.column("Level").to_pylist()
+    for lvl in ("1", "2", "3"):
+        sub = table.filter(pa.array([str(x) == lvl for x in levels]))
+        pq.write_table(sub, dst / f"metadata.level{lvl}.parquet")
+        print(f"   level{lvl}: {sub.num_rows} tasks")
+    kept = table
 
     n = spec["source_tasks"]
     (out / "README.md").write_text(CARD.format(
         kept=spec["verified_tasks"], total=n, n_defect=spec["defective"],
         n_rm=spec["removed"], n_gold=spec["golds_corrected"],
-        pct=spec["defective"] / n * 100, repo_url=args.repo_url))
+        pct=spec["defective"] / n * 100, repo_url=args.repo_url, repo_id=args.repo_id))
 
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"-> {out}")
